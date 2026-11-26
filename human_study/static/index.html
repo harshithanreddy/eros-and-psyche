@@ -1,0 +1,201 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Eros &amp; Psyche</title>
+<style>
+  body { margin:0; font-family: system-ui, sans-serif; background:#15131f; color:#e8e6f0; }
+  #top { padding:10px 16px; background:#201d33; display:flex; gap:18px; flex-wrap:wrap; font-size:15px; }
+  #top b { color:#f5c84b; }
+  #main { display:flex; gap:20px; padding:16px; flex-wrap:wrap; }
+  canvas { background:#0e0c16; border:8px solid #3a3558; max-width:100%; }
+  #side { max-width:380px; flex:1; min-width:260px; }
+  #help { font-size:14px; line-height:1.45; color:#c9c5dc; margin-bottom:14px; }
+  #status { min-height:28px; font-size:16px; margin:10px 0; color:#f5c84b; }
+  .lamp { display:inline-block; width:46px; height:46px; margin:3px; border-radius:50%; border:3px solid #444;
+          text-align:center; line-height:40px; font-weight:bold; color:#111; cursor:pointer; user-select:none; }
+  .lamp.sel { border-color:#fff; box-shadow:0 0 10px #fff; }
+  button { font-size:15px; padding:8px 12px; margin:3px; border-radius:6px; border:1px solid #5a5480;
+           background:#2b2745; color:#e8e6f0; cursor:pointer; }
+  button:active { background:#413b66; }
+  #pad { margin-top:10px; }
+  textarea { width:100%; height:80px; background:#0e0c16; color:#e8e6f0; border:1px solid #3a3558; }
+  #roleChoose a { color:#f5c84b; font-size:20px; display:block; margin:12px; }
+</style></head>
+<body>
+<div id="top"></div>
+<div id="main">
+  <canvas id="board" width="480" height="480"></canvas>
+  <div id="side">
+    <div id="help"></div>
+    <div id="lamps"></div>
+    <div id="lampnote"></div>
+    <div id="status"></div>
+    <div id="pad"></div>
+    <div id="final"></div>
+  </div>
+</div>
+<script>
+var COLORS = ['#ef5b5b','#5bd37d','#5b9bef','#f0d05b','#c77be8','#f0985b'];
+var params = new URLSearchParams(location.search);
+var ROLE = params.get('role');
+var last = null, lastVersion = -1;
+
+if (ROLE !== 'psyche' && ROLE !== 'eros') {
+  document.getElementById('main').innerHTML =
+    '<div id="roleChoose"><a href="?role=psyche">I am PSYCHE (blind)</a><a href="?role=eros">I am EROS (sees everything)</a></div>';
+} else {
+  post('/join', {role: ROLE});
+  setInterval(poll, 250);
+  poll();
+}
+
+function post(path, body) {
+  body.role = ROLE;
+  return fetch(path, {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(body)});
+}
+function poll() {
+  fetch('/state?role=' + ROLE).then(function(r){ return r.json(); }).then(function(v){
+    if (v.version !== lastVersion || v.phase === 'briefing') { lastVersion = v.version; last = v; render(v); }
+  }).catch(function(){ document.getElementById('status').textContent = 'Connection lost - is the server running?'; });
+}
+function el(id){ return document.getElementById(id); }
+function dot(s, px) {
+  if (s === null || s === undefined) return '<span class="lamp" style="width:' + px + 'px;height:' + px + 'px;line-height:' + (px - 6) + 'px;margin:1px;background:#222;border-color:#444;color:#777;font-size:11px">-</span>';
+  return '<span class="lamp" style="width:' + px + 'px;height:' + px + 'px;line-height:' + (px - 6) + 'px;margin:1px;font-size:11px;background:' + COLORS[s] + '">' + (s + 1) + '</span>';
+}
+
+function render(v) {
+  var who = ROLE === 'psyche' ? 'PSYCHE (blind)' : 'EROS (sees everything)';
+  var top = '<span>You are <b>' + who + '</b></span>';
+  if (v.level_label) top += '<span>' + v.level_label + (v.practice ? ' <b>(practice)</b>' : '') + '</span><span>Episode ' + v.episode + '/' + v.episodes + '</span><span>Step ' + v.step + '/' + v.max_steps + '</span>';
+  el('top').innerHTML = top;
+  el('help').textContent = v.help || '';
+  var status = el('status'), lamps = el('lamps'), pad = el('pad'), fin = el('final');
+  lamps.innerHTML = ''; pad.innerHTML = ''; fin.innerHTML = ''; el('lampnote').innerHTML = '';
+
+  if (v.phase === 'lobby') {
+    status.textContent = 'Waiting for your partner to join... (joined: psyche=' + v.joined.psyche + ', eros=' + v.joined.eros + ')';
+    clearBoard(); return;
+  }
+  if (v.phase === 'briefing') {
+    status.textContent = 'Briefing: you may talk with your partner now (do NOT show each other your screens). Silent play starts in ' + v.briefing_left + ' s.';
+    clearBoard(); return;
+  }
+  if (v.phase === 'done') {
+    status.textContent = 'All done - thank you! Optional: tell us anything about how you coordinated.';
+    fin.innerHTML = '<textarea id="cm"></textarea><br><button onclick="sendComment()">Send comment</button>';
+    clearBoard(); return;
+  }
+  drawBoard(v);
+  var seen = (ROLE === 'eros') ? v.psyche_sees : v.last_signal;
+  el('board').style.border = '8px solid ' + ((seen === null || seen === undefined) ? '#3a3558' : COLORS[seen]);
+  var hist = '';
+  if (v.lamp_history && v.lamp_history.length) {
+    hist = '<div style="font-size:12px;margin-top:6px;color:#a9a5c0">Recent lamps, oldest to newest: ' +
+      v.lamp_history.map(function(s){ return dot(s, 22); }).join('') + '</div>';
+  }
+  if (ROLE === 'eros') {
+    var html = '<div style="font-size:13px;margin-top:4px">Choose your lamp (keys 1-' + v.n_signals + '). It stays on until you change it:</div>';
+    lamps.innerHTML = html;
+    for (var i = 0; i < v.n_signals; i++) {
+      var d = document.createElement('span');
+      d.className = 'lamp' + (v.eros_signal === i ? ' sel' : '');
+      d.style.background = COLORS[i]; d.textContent = (i + 1);
+      d.onclick = (function(k){ return function(){ post('/signal', {signal:k}); }; })(i);
+      lamps.appendChild(d);
+    }
+    el('lampnote').innerHTML =
+      '<div style="font-size:13px;margin-top:8px">Selected now: ' + (v.eros_signal === null ? '<b>none yet</b>' : dot(v.eros_signal, 22)) +
+      ' &nbsp;|&nbsp; Psyche is seeing right now: ' + (v.psyche_sees === null ? '<b>nothing</b>' : dot(v.psyche_sees, 22)) + '</div>' +
+      '<div style="font-size:12px;margin-top:4px;color:#a9a5c0">Your selection reaches Psyche after you BOTH take your next step, so she is always one step behind.</div>' + hist;
+  } else {
+    var sig = v.last_signal;
+    lamps.innerHTML = '<div style="font-size:13px">Your partner\'s lamp right now (what he chose on his last step):</div>' +
+      (sig === null ? '<span class="lamp" style="background:#222;border-color:#444;color:#777">-</span><span style="font-size:13px"> no lamp yet</span>'
+                    : '<span class="lamp" style="background:' + COLORS[sig] + '">' + (sig + 1) + '</span>');
+    el('lampnote').innerHTML = hist;
+  }
+  if (v.phase === 'playing') {
+    status.textContent = v.submitted ? 'Waiting for your partner...' : (v.partner_submitted ? 'Your partner is ready - choose your move.' : 'Choose your move.');
+    var defs = [['\u2191',0],['\u2193',1],['\u2190',2],['\u2192',3],['Interact',4],['Wait',5]];
+    for (var j = 0; j < defs.length; j++) {
+      var b = document.createElement('button'); b.textContent = defs[j][0];
+      b.onclick = (function(m){ return function(){ act(m); }; })(defs[j][1]);
+      pad.appendChild(b);
+    }
+  } else if (v.phase === 'between') {
+    var msg = v.outcome === 'success' ? 'SUCCESS - you both reached the exits!' :
+              v.outcome === 'pit' ? 'Someone fell into a hidden pit.' :
+              v.outcome === 'box' ? 'The box was opened - the game ended.' : 'Time ran out.';
+    status.textContent = msg + ' (' + v.last_episode_steps + ' steps)';
+    pad.innerHTML = '<button onclick="post(\'/ready\',{})">Ready for next</button>';
+  }
+}
+
+function act(m) {
+  if (!last || last.phase !== 'playing' || last.submitted) return;
+  post('/action', {move: m});
+}
+function sendComment() { post('/comment', {text: el('cm').value}); el('final').textContent = 'Thanks!'; }
+
+document.addEventListener('keydown', function(e) {
+  if (!last) return;
+  var k = e.key;
+  var map = {ArrowUp:0, w:0, W:0, ArrowDown:1, s:1, S:1, ArrowLeft:2, a:2, A:2, ArrowRight:3, d:3, D:3, ' ':4, x:5, X:5, '.':5};
+  if (k in map) { e.preventDefault(); act(map[k]); return; }
+  if (ROLE === 'eros' && /^[1-6]$/.test(k) && last.n_signals && parseInt(k, 10) <= last.n_signals) {
+    post('/signal', {signal: parseInt(k, 10) - 1});
+  }
+});
+
+function clearBoard() { var c = el('board'), x = c.getContext('2d'); x.clearRect(0, 0, c.width, c.height); c.style.border = '8px solid #3a3558'; }
+
+function drawBoard(v) {
+  var c = el('board'), x = c.getContext('2d');
+  var cs = Math.floor(480 / Math.max(v.rows, v.cols));
+  c.width = v.cols * cs; c.height = v.rows * cs;
+  for (var r = 0; r < v.rows; r++) for (var q = 0; q < v.cols; q++) drawCell(x, v.cells[r][q], q * cs, r * cs, cs);
+  if (ROLE === 'psyche' && v.on_exit) {
+    var p = v.agents[0].pos; x.strokeStyle = '#4cd37a'; x.lineWidth = 5;
+    x.strokeRect(p[1] * cs + 3, p[0] * cs + 3, cs - 6, cs - 6);
+  }
+  if (ROLE === 'psyche' && v.touch) {   // show which sides are blocked around Psyche
+    var pp = v.agents[0].pos, dr = [[-1,0],[1,0],[0,-1],[0,1]];
+    x.fillStyle = '#e8605a';
+    for (var d = 0; d < 4; d++) if (v.touch[d]) {
+      var cx = (pp[1] + 0.5) * cs + dr[d][1] * cs * 0.46, cy = (pp[0] + 0.5) * cs + dr[d][0] * cs * 0.46;
+      x.fillRect(cx - (dr[d][1] ? 3 : cs * 0.3), cy - (dr[d][0] ? 3 : cs * 0.3), dr[d][1] ? 6 : cs * 0.6, dr[d][0] ? 6 : cs * 0.6);
+    }
+  }
+  var offs = {psyche: -0.16, eros: 0.16}, cols = {psyche: '#f082be', eros: '#f5c846'};
+  for (var i = 0; i < v.agents.length; i++) {
+    var a = v.agents[i], ox = v.agents.length > 1 ? offs[a.role] * cs : 0;
+    x.beginPath(); x.arc((a.pos[1] + 0.5) * cs + ox, (a.pos[0] + 0.5) * cs, cs * 0.26, 0, 6.283);
+    x.fillStyle = cols[a.role]; x.fill(); x.strokeStyle = '#fff'; x.lineWidth = 2; x.stroke();
+    x.fillStyle = '#111'; x.font = 'bold ' + Math.floor(cs * 0.28) + 'px sans-serif'; x.textAlign = 'center';
+    x.fillText(a.role === 'psyche' ? 'P' : 'E', (a.pos[1] + 0.5) * cs + ox, (a.pos[0] + 0.5) * cs + cs * 0.1);
+  }
+}
+
+function drawCell(x, code, px, py, cs) {
+  var fill = '#3a3652', glyph = '', gcol = '#fff';
+  if (code === '#') fill = '#0b0a12';
+  else if (code === '?') fill = '#000';
+  else if (code === 'visited') fill = '#2c2a40';
+  else if (code === 'bump') fill = '#5a2630';
+  else if (code === 'X') fill = '#3f965f';
+  else if (code === 'pit') fill = '#6e1828';
+  else if (code === 'cand') { fill = '#3a3652'; glyph = '\u00b7'; gcol = '#5a5578'; }
+  else if (code === 'door') { fill = '#78502a'; glyph = '\u25a0'; gcol = '#c9955a'; }
+  else if (code === 'door_open') { fill = '#463c32'; glyph = '\u25a1'; gcol = '#6fdc82'; }
+  else if (code === 'sealed') { fill = '#962828'; glyph = '\u2716'; gcol = '#ffb0b0'; }
+  else if (code === 'plate') { glyph = '\u25ef'; gcol = '#fadc5a'; }
+  else if (code === 'plate_on') { glyph = '\u25cf'; gcol = '#fadc5a'; }
+  else if (code === 'lever') { glyph = 'L'; gcol = '#fa9f3c'; }
+  else if (code === 'lever_on') { glyph = 'L'; gcol = '#6fdc82'; }
+  else if (code === 'box') { fill = '#3a3652'; glyph = '\u25a0'; gcol = '#b878f0'; }
+  else if (code.indexOf('ow') === 0) { glyph = code.charAt(2); gcol = '#ff8c5a'; }
+  x.fillStyle = fill; x.fillRect(px, py, cs - 1, cs - 1);
+  if (glyph) { x.fillStyle = gcol; x.font = Math.floor(cs * 0.5) + 'px sans-serif'; x.textAlign = 'center'; x.fillText(glyph, px + cs / 2, py + cs * 0.66); }
+}
+</script>
+</body></html>

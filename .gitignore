@@ -1,0 +1,8 @@
+__pycache__/
+*.pyc
+.venv/
+results/*/seed*/*.pt
+runs/
+human_study/logs/
+.pytest_cache/
+*.zip

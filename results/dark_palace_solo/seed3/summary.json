@@ -1,0 +1,29 @@
+{
+  "level": "dark_palace_solo",
+  "seed": 3,
+  "env_steps": 1199104,
+  "first_success_step": 2288,
+  "final_success_rate": 1.0,
+  "args": {
+    "level": "dark_palace_solo",
+    "seed": 3,
+    "steps": 1200000,
+    "n_envs": 16,
+    "rollout": 64,
+    "lr": 0.0003,
+    "gamma": 0.99,
+    "lam": 0.95,
+    "epochs": 4,
+    "minibatches": 4,
+    "clip": 0.2,
+    "ent": 0.02,
+    "shaping": 1.0,
+    "curriculum_frac": 0.4,
+    "central_critic": false,
+    "warmstart_frac": 0.4,
+    "psyche_alone": false,
+    "explore_starts": 0.0,
+    "box_disabled": false,
+    "out": "results"
+  }
+}

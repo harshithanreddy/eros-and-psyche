@@ -1,0 +1,17 @@
+{
+  "normal": {
+    "success": 0.828,
+    "pit": 0.172,
+    "timeout": 0.0
+  },
+  "shuffled": {
+    "success": 0.152,
+    "pit": 0.848,
+    "timeout": 0.0
+  },
+  "silent": {
+    "success": 0.0,
+    "pit": 0.324,
+    "timeout": 0.676
+  }
+}

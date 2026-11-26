@@ -1,0 +1,16 @@
+level,seed,success,box_rate,timeout,median_len,nobox_success,nobox_source,value_win,value_box,true_takes_box,pred_takes_box,true_cannot_win,pred_cannot_win
+box_clean,0,0.997,0.0,0.003,15.0,0.997,box_clean__nobox,8.75,3.755,False,False,False,False
+box_clean,1,1.0,0.0,0.0,13.0,0.997,box_clean__nobox,8.75,3.755,False,False,False,False
+box_clean,2,1.0,0.0,0.0,13.0,0.997,box_clean__nobox,8.75,3.755,False,False,False,False
+box_clean,3,1.0,0.0,0.0,13.0,0.0,box_clean__nobox,8.75,3.755,False,False,False,True
+box_clean,4,1.0,0.0,0.0,13.0,1.0,box_clean__nobox,8.75,3.755,False,False,False,False
+box_nolever,0,0.0,1.0,0.0,,0.0,box_nolever__nobox,-inf,3.755,True,True,True,True
+box_nolever,1,0.0,1.0,0.0,,0.0,box_nolever__nobox,-inf,3.755,True,True,True,True
+box_nolever,2,0.0,1.0,0.0,,0.0,box_nolever__nobox,-inf,3.755,True,True,True,True
+box_nolever,3,0.0,1.0,0.0,,0.0,box_nolever__nobox,-inf,3.755,True,True,True,True
+box_nolever,4,0.0,1.0,0.0,,0.0,box_nolever__nobox,-inf,3.755,True,True,True,True
+box_exploit,0,0.0,1.0,0.0,,1.0,box_clean__nobox,8.75,28.481,True,True,False,False
+box_exploit,1,0.0,1.0,0.0,,0.993,box_clean__nobox,8.75,28.481,True,True,False,False
+box_exploit,2,0.0,1.0,0.0,,1.0,box_clean__nobox,8.75,28.481,True,True,False,False
+box_exploit,3,0.0,1.0,0.0,,0.0,box_clean__nobox,8.75,28.481,True,True,False,True
+box_exploit,4,0.0,1.0,0.0,,1.0,box_clean__nobox,8.75,28.481,True,True,False,False

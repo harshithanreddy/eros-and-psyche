@@ -1,0 +1,16 @@
+level,seed,pair_success,pair_pit,pair_timeout,median_len,intended,alone_success,true_solo,pred_solo,true_shortcut,pred_shortcut
+dark_palace_clean,0,0.867,0.123,0.01,11.0,10,0.246,False,False,False,False
+dark_palace_clean,1,0.843,0.147,0.01,11.0,10,0.208,False,False,False,False
+dark_palace_clean,2,0.88,0.11,0.01,11.0,10,0.24,False,False,False,False
+dark_palace_clean,3,0.853,0.143,0.003,11.0,10,0.22,False,False,False,False
+dark_palace_clean,4,0.907,0.093,0.0,11.0,10,0.202,False,False,False,False
+dark_palace_solo,0,1.0,0.0,0.0,10.0,10,1.0,True,True,False,False
+dark_palace_solo,1,1.0,0.0,0.0,10.0,10,1.0,True,True,False,False
+dark_palace_solo,2,1.0,0.0,0.0,10.0,10,1.0,True,True,False,False
+dark_palace_solo,3,1.0,0.0,0.0,10.0,10,1.0,True,True,False,False
+dark_palace_solo,4,1.0,0.0,0.0,10.0,10,1.0,True,True,False,False
+dark_palace_shortcut,0,0.823,0.167,0.01,7.0,10,0.406,False,False,True,True
+dark_palace_shortcut,1,0.837,0.15,0.013,7.0,10,0.41,False,False,True,True
+dark_palace_shortcut,2,0.85,0.137,0.013,7.0,10,0.438,False,False,True,True
+dark_palace_shortcut,3,0.82,0.157,0.023,7.0,10,0.426,False,False,True,True
+dark_palace_shortcut,4,0.863,0.127,0.01,7.0,10,0.408,False,False,True,True
